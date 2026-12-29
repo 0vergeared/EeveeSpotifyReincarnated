@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -67,11 +67,21 @@ jobs:
         run: |
           GH="https://github.com"
           sudo apt-get update
-          sudo apt-get install -y make dpkg ldid wget unzip zip curl clang llvm lld python3-pip
+          sudo apt-get install -y make dpkg wget unzip zip curl clang llvm lld python3-pip libplist-dev libssl-dev
           python3 -m pip install --upgrade --break-system-packages \
               "git+${GH}/asdfzxcvbn/pyzule-rw.git"
-          ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && SUFFIX=linux-amd64 || SUFFIX=linux-arm64
-          sudo curl -fsSL "${GH}/asdfzxcvbn/ipapatch/releases/latest/download/ipapatch.${SUFFIX}" \
+          ARCH=$(uname -m)
+          if [ "$ARCH" = "x86_64" ]; then
+            IPA_SUFFIX=linux-amd64
+            LDID_SUFFIX=linux_x86_64
+          else
+            IPA_SUFFIX=linux-arm64
+            LDID_SUFFIX=linux_arm64
+          fi
+          sudo curl -fsSL "${GH}/ProcursusTeam/ldid/releases/latest/download/ldid_${LDID_SUFFIX}" \
+              -o /usr/local/bin/ldid
+          sudo chmod +x /usr/local/bin/ldid
+          sudo curl -fsSL "${GH}/asdfzxcvbn/ipapatch/releases/latest/download/ipapatch.${IPA_SUFFIX}" \
               -o /usr/local/bin/ipapatch
           sudo chmod +x /usr/local/bin/ipapatch
 
@@ -134,7 +144,7 @@ jobs:
 
       - name: Upload IPA artifact
         if: ${{ inputs.upload_method == 'artifacts' || inputs.upload_method == 'both' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: EeveeSpotify-IPA
           path: |
