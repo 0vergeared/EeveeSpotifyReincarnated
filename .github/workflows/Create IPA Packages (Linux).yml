@@ -57,14 +57,8 @@ jobs:
 
       - name: Setup Theos, Toolchain & iOS SDK for Linux
         run: |
-          GH="https://github.com"
-          git clone --recursive --depth 1 "${GH}/theos/theos.git" "$THEOS"
-          mkdir -p "$THEOS/sdks" "$THEOS/toolchain"
-          curl -fsSL "${GH}/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz" \
-            | tar -xJf - -C "$THEOS/sdks"
-          ARCH=$(uname -m)
-          curl -fsSL "${GH}/theos/theos/releases/latest/download/theos-toolchain-linux-${ARCH}.tar.xz" \
-            | tar -xJf - -C "$THEOS/toolchain"
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+
 
       - name: Install build tools
         run: |
