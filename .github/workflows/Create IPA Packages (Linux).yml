@@ -66,12 +66,11 @@ jobs:
           curl -fsSL "${GH}/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz" \
             | tar -xJf - -C "$THEOS/toolchain"
 
-
       - name: Install build tools
         run: |
           GH="https://github.com"
           sudo apt-get update
-          sudo apt-get install -y make dpkg wget unzip zip curl clang llvm lld python3-pip libplist-dev libssl-dev
+          sudo apt-get install -y make dpkg wget unzip zip curl clang llvm lld python3-pip python3-pil libplist-dev libssl-dev libtinfo6
           python3 -m pip install --upgrade --break-system-packages \
               "git+${GH}/asdfzxcvbn/pyzule-rw.git"
           ARCH=$(uname -m)
@@ -88,6 +87,40 @@ jobs:
           sudo curl -fsSL "${GH}/asdfzxcvbn/ipapatch/releases/latest/download/ipapatch.${IPA_SUFFIX}" \
               -o /usr/local/bin/ipapatch
           sudo chmod +x /usr/local/bin/ipapatch
+
+          python3 -c '
+          code = """#!/usr/bin/env python3
+          import sys
+          from PIL import Image
+
+          args = sys.argv[1:]
+          h = w = None
+          out = src = None
+          i = 0
+          while i < len(args):
+              if args[i] in ("-z", "--resampleHeightWidth") and i + 2 < len(args):
+                  h, w = int(args[i+1]), int(args[i+2]); i += 3
+              elif args[i] == "-Z" and i + 1 < len(args):
+                  h = w = int(args[i+1]); i += 2
+              elif args[i] in ("--out", "-o") and i + 1 < len(args):
+                  out = args[i+1]; i += 2
+              elif args[i] == "-s" and i + 2 < len(args):
+                  i += 3
+              elif not args[i].startswith("-"):
+                  src = args[i]; i += 1
+              else:
+                  i += 1
+
+          if src:
+              img = Image.open(src)
+              if h and w:
+                  img = img.resize((w, h), Image.Resampling.LANCZOS)
+              img.save(out or src)
+          """
+          open("/tmp/sips", "w").write("\n".join(line[10:] if line.startswith("          ") else line for line in code.splitlines()) + "\n")
+          '
+          sudo mv /tmp/sips /usr/local/bin/sips
+          sudo chmod +x /usr/local/bin/sips
 
       - name: Build zxPluginsInject.dylib
         run: |
